@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="arch.css"><title>Groomer Desk 시스템 구성</title>
+<style>
+  body { word-break: keep-all; }
+</style></head>
+<body><div class="page">
+  <h1>Groomer Desk 시스템 구성</h1>
+  <p class="sub">서버는 만든 파일만 내려줌 · 장부는 기기 안 IndexedDB · 서버 저장은 동기화 계층까지 준비</p>
+
+  <div class="row c3">
+    <div class="card user"><span class="role">가게</span><h3>미용사 · 폰 / PC</h3><p>홈 · 일정 · 고객 · 호텔 · 매출 · 설정. 홈 화면에 설치해 앱처럼 사용</p></div>
+    <div class="card user"><span class="role">손님</span><h3>예약 페이지</h3><p>/s/가게주소 — 가격표 · 미용 사진 · 날짜와 시간 고르기 · 동의 뒤 요청</p></div>
+    <div class="card user"><span class="role">판매자</span><h3>통합 관리자</h3><p>/admin — 가게 · 요금제 · 구독 결제 · 문자 건수 · 문의 · 활동 기록</p></div>
+  </div>
+  <div class="arrow v"><span>HTTP :80</span></div>
+
+  <div class="zone"><span class="zone-title">Oracle Cloud VM · docker compose (groomer-desk)</span>
+    <div class="row c2">
+      <div class="card net"><span class="role">web · caddy 2</span><h3>정적 파일</h3><p>dist만 내려줌 · 없는 주소는 index.html로(화면은 앱이 고름) · 묶음 파일은 1년 캐시, index·sw.js는 매번 확인</p>
+        <div class="chips"><span class="chip sec">메모리 128MB</span><span class="chip">없는 묶음 파일은 404</span></div></div>
+      <div class="card ops"><span class="role">배포</span><h3>build → dist 교체</h3><p>npm run build 결과를 서버 폴더에 바꿔 넣음 · 컨테이너는 그대로</p></div>
+    </div>
+  </div>
+  <div class="arrow v"><span>HTML · JS · CSS (첫 화면 묶음 + 화면별 묶음)</span></div>
+
+  <div class="zone"><span class="zone-title">브라우저 안 · React 19 + React Router 7</span>
+    <div class="row c4">
+      <div class="card app"><span class="role">화면</span><h3>쪽 단위로 나눠 싣기</h3><p>홈 · 일정 · 고객 · 예약만 처음에, 나머지는 열 때 + 첫 화면 뒤 미리 받기</p></div>
+      <div class="card app"><span class="role">계산</span><h3>순수 함수</h3><p>빈 시간 찾기 · 하루 마감 · 가족 묶어 예약 · 연락처 묶기 — 단위 테스트 대상</p></div>
+      <div class="card app"><span class="role">자료 계층</span><h3>store</h3><p>바뀔 때마다 한 번의 트랜잭션으로 저장 · 사진은 장부에서 떼어 한 장씩</p></div>
+      <div class="card net"><span class="role">오프라인</span><h3>서비스 워커</h3><p>받은 묶음을 캐시 · 인터넷이 끊겨도 화면이 열림(HTTPS에서만)</p></div>
+    </div>
+    <div class="row c2" style="margin-top:0">
+      <div class="arrow v"><span>put · delete</span></div>
+      <div class="arrow v"><span>바뀐 문서만</span></div>
+    </div>
+    <div class="row c2">
+      <div class="card data"><span class="role">저장 · IndexedDB</span><h3>groomer-desk / kv</h3><p>db(가벼운 장부) · photo:&lt;id&gt;(사진 한 장씩) · platform(관리자) · outbox · syncCursor</p>
+        <div class="chips"><span class="chip data">사진 1000장에서 저장 2~4ms</span></div></div>
+      <div class="card ops"><span class="role">동기화 계층 · 서버 미연결</span><h3>변경 기록 → Backend</h3><p>문서 단위 변경 기록 · 보낼 것 모아 두기 · 커서로 받아 오기 · 나중에 온 것이 이김</p>
+        <div class="chips"><span class="chip">push(shopId, changes)</span><span class="chip">pull(shopId, cursor)</span></div></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="facts"><span><b>서버가 아는 것</b> 없음(파일만 내려줌)</span><span><b>언어</b> 한국어 원문 + 영어 대응표</span><span><b>준비 중 표시</b> 로그인 · 문자 발송 · 카드 결제</span></div>
+    <div class="legend"><span><i class="user"></i>사용자</span><span><i class="net"></i>네트워크</span><span><i class="app"></i>애플리케이션</span><span><i class="data"></i>데이터</span><span><i class="ops"></i>배포·준비</span></div>
+  </div>
+</div></body></html>

@@ -1,0 +1,21 @@
+{
+  "name": "Groomer Desk",
+  "short_name": "Groomer Desk",
+  "description": "Grooming and boarding management for pet salons",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f4f1",
+  "theme_color": "#c2410c",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "New booking", "url": "/visits/new" },
+    { "name": "Calendar", "url": "/calendar" },
+    { "name": "Clients", "url": "/pets" }
+  ]
+}

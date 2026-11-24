@@ -1,0 +1,11 @@
+# 서버의 ~/groomer-desk 에 이 파일, Caddyfile, dist 폴더를 두고 `docker compose up -d`
+services:
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${PORT:-80}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./dist:/srv:ro
+    mem_limit: 128m
