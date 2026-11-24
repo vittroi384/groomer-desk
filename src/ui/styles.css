@@ -4933,3 +4933,71 @@ a.peek-title {
     gap: 6px;
   }
 }
+
+/* ───────── 23차: 상자 안 내용이 길어질 때 ───────── */
+.more-btn {
+  margin-top: 12px;
+  gap: 8px;
+}
+
+.more-btn .muted {
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+.data-table .more-btn {
+  width: auto;
+  margin: 12px 14px 14px;
+}
+
+.long-text.folded {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.long-text {
+  overflow-wrap: anywhere;
+}
+
+.long-toggle {
+  min-height: 44px;
+  padding: 0;
+}
+
+/* 표 안의 긴 이름·메모는 한 줄로 줄인다 */
+.dt-name {
+  overflow: hidden;
+}
+
+.dt-name.clamp,
+.dt-name strong,
+.dt-name > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dt-name.link-row strong {
+  flex-wrap: nowrap;
+}
+
+.plan-off {
+  margin-top: 8px;
+  border-top: 0;
+  padding-top: 0;
+}
+
+.plan-off summary {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.plan-off .plan-features {
+  margin-top: 0;
+}
+
+.plan-off .plan-features li {
+  text-decoration: none;
+}

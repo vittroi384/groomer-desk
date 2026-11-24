@@ -136,7 +136,7 @@ export type Visit = {
 };
 
 export type PayMethod = 'cash' | 'card' | 'transfer';
-export type Payment = { id: string; visitId: string; familyId: string; amount: number; method: PayMethod; kind: 'deposit' | 'payment' | 'refund'; at: string; memo: string };
+export type Payment = { id: string; visitId: string; familyId: string; amount: number; method: PayMethod; kind: 'deposit' | 'payment' | 'refund'; at: string; memo: string; provider?: string; ref?: string };
 
 export type PackageDef = { id: string; name: string; serviceId: string; count: number; price: number };
 export type PackageSale = { id: string; packageId: string; familyId: string; soldAt: string; count: number; price: number; name: string; serviceId: string };
@@ -146,7 +146,7 @@ export type Product = { id: string; name: string; price: number; stock: number; 
 
 export type TemplateKey = 'remind' | 'confirm' | 'ready' | 'vaccine' | 'rebook' | 'review' | 'birthday' | 'custom';
 export type Template = { id: string; key: TemplateKey; name: string; body: string };
-export type MessageLog = { id: string; familyId: string; petId: string; contactId: string; templateKey: TemplateKey; body: string; at: string; refId: string };
+export type MessageLog = { id: string; familyId: string; petId: string; contactId: string; templateKey: TemplateKey; body: string; at: string; refId: string; via?: 'sms'; ref?: string };
 
 export type Agreement = { id: string; name: string; body: string };
 export type Signature = { id: string; agreementId: string; agreementName: string; petId: string; signerName: string; dataUrl: string; at: string };

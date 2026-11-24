@@ -1,3 +1,5 @@
+import { collect } from '../services/flows';
+import { useService } from '../services/registry';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { nowKey, todayKey, visitState } from '../data/calendar';
@@ -54,11 +56,19 @@ function PayDialog({ visit, onClose }: { visit: Visit; onClose: () => void }) {
   const pet = db.pets.find((p) => p.id === visit.petId);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PayMethod>('card');
-  const take = () => {
+  const cardPay = useService('cardPay');
+  const [busy, setBusy] = useState(false);
+  const take = async () => {
     const value = Number(amount) || balance;
-    if (!pet || value <= 0) return;
-    const id = newId();
-    put('payments', { id, visitId: visit.id, familyId: pet.familyId, amount: value, method, kind: 'payment', at: nowKey(), memo: '' });
+    if (!pet || value <= 0 || busy) return;
+    setBusy(true);
+    const res = await collect(cardPay, { id: newId(), visitId: visit.id, familyId: pet.familyId, amount: value, method, kind: 'payment', at: nowKey(), memo: '', title: pet.name, currency: db.settings.currency });
+    setBusy(false);
+    if (!res.ok) {
+      toast(res.reason === 'cancelled' ? t('결제를 취소했어요') : t('결제하지 못했어요. {detail}', { detail: res.detail }));
+      return;
+    }
+    put('payments', res.payment);
     toast(t('{name} {amount} 받았어요', { name: pet.name, amount: money(value) }));
     onClose();
   };
@@ -94,6 +104,7 @@ export function Sales() {
   const { t, fmtDate } = useI18n();
   const money = useMoney();
   const [tab, setTab] = useState<Tab>('unpaid');
+  const cardPay = useService('cardPay');
   const [editPack, setEditPack] = useState<PackageDef | null>(null);
   const [selling, setSelling] = useState<PackageDef | null>(null);
   const [editMember, setEditMember] = useState<Membership | null>(null);
@@ -273,10 +284,14 @@ export function Sales() {
         <FamilyPicker
           title={t('{name} 팔기', { name: selling.name })}
           onClose={() => setSelling(null)}
-          onPick={(familyId) => {
-            const saleId = newId();
-            put('packageSales', { id: saleId, packageId: selling.id, familyId, soldAt: now, count: selling.count, price: selling.price, name: selling.name, serviceId: selling.serviceId });
-            put('payments', { id: newId(), visitId: '', familyId, amount: selling.price, method: 'card', kind: 'payment', at: now, memo: selling.name });
+          onPick={async (familyId) => {
+            const res = await collect(cardPay, { id: newId(), visitId: '', familyId, amount: selling.price, method: 'card', kind: 'payment', at: now, memo: selling.name, title: selling.name, currency: db.settings.currency });
+            if (!res.ok) {
+              toast(res.reason === 'cancelled' ? t('결제를 취소했어요') : t('결제하지 못했어요. {detail}', { detail: res.detail }));
+              return;
+            }
+            put('packageSales', { id: newId(), packageId: selling.id, familyId, soldAt: now, count: selling.count, price: selling.price, name: selling.name, serviceId: selling.serviceId });
+            put('payments', res.payment);
           }}
         />
       )}

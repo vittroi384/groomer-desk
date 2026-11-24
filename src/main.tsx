@@ -2,7 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './data/sync'; // 서버를 연결하면 바뀐 자료를 올리는 고리(지금은 연결된 서버가 없어 쉬고 있다)
+import { setupServices } from './services/setup';
 import './ui/styles.css';
+
+setupServices();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

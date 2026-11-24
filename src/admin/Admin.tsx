@@ -6,7 +6,7 @@ import { useDb } from '../data/store';
 import { useI18n } from '../i18n';
 import { newId } from '../types';
 import { toast } from '../ui/feedback';
-import { Bars, Card, Chips, EditDialog, Empty, Field, Fields, Page, Stat, Tabs } from '../ui/kit';
+import { Bars, Card, Chips, EditDialog, Empty, Field, Fields, LongText, Page, Stat, Tabs, useMore } from '../ui/kit';
 import { Soon } from '../pages/Soon';
 import { Integrations } from './Integrations';
 import { isPaying, overLimit, overview, planOf, smsBalance, tenantFeatures, topUpSms, withLocalUsage } from './logic';
@@ -49,6 +49,7 @@ function AdminHome() {
   const { t, fmtDate } = useI18n();
   const o = overview(p, new Date().toISOString());
   const open = p.tickets.filter((x) => x.status === 'open');
+  const [endingSoon, moreEnding] = useMore(o.trialsEndingSoon, 5);
 
   return (
     <Page title={t('한눈에 보기')} sub={p.settings.serviceName}>
@@ -79,9 +80,9 @@ function AdminHome() {
         <Card title={t('곧 끝나는 체험')} action={<Link className="link" to="/admin/shops">{t('가게 전체')}</Link>}>
           {o.trialsEndingSoon.length === 0 && <p className="muted">{t('3일 안에 끝나는 체험이 없어요.')}</p>}
           <div className="table">
-            {o.trialsEndingSoon.map((x) => (
+            {endingSoon.map((x) => (
               <div key={x.id} className="tr">
-                <span className="grow">{x.shopName || t('이름 없는 가게')}</span>
+                <span className="grow clamp">{x.shopName || t('이름 없는 가게')}</span>
                 <span className="muted">{fmtDate(x.trialEndsAt.slice(0, 10))}</span>
                 <button type="button" className="btn btn-small" onClick={() => act('체험 7일 연장', x.shopName, (q) => upsert(q, 'tenants', { ...x, trialEndsAt: addDaysIso(x.trialEndsAt, 7) }))}>
                   {t('7일 연장')}
@@ -89,6 +90,7 @@ function AdminHome() {
               </div>
             ))}
           </div>
+          {moreEnding}
         </Card>
         <Card title={t('답할 문의')} action={<Link className="link" to="/admin/support">{t('문의 전체')}</Link>}>
           {open.length === 0 && <p className="muted">{t('기다리는 문의가 없어요.')}</p>}
@@ -311,6 +313,7 @@ function Shops() {
   const [adding, setAdding] = useState<Tenant | null>(null);
   const q = query.trim().toLowerCase();
   const rows = p.tenants.filter((x) => (!filter[0] || x.status === filter[0]) && (!q || [x.shopName, x.ownerName, x.email].some((v) => v.toLowerCase().includes(q))));
+  const [shownRows, moreRows] = useMore(rows, 20);
   const open = p.tenants.find((x) => x.id === openId);
   const statuses: TenantStatus[] = ['trial', 'active', 'past_due', 'paused', 'cancelled'];
 
@@ -358,7 +361,7 @@ function Shops() {
               <span className="dt-actions" />
             </div>
             <ul>
-              {rows.map((x) => (
+              {shownRows.map((x) => (
                 <li key={x.id} className={`dt-row${openId === x.id ? ' picked' : ''}`}>
                   <button type="button" className="dt-name row-link link-row" onClick={() => setOpenId(x.id)}>
                     <strong>
@@ -396,6 +399,7 @@ function Shops() {
                 </li>
               ))}
             </ul>
+            {moreRows}
           </div>
         )}
       </Page>
@@ -461,12 +465,22 @@ function Plans() {
               </p>
               {plan.whiteLabel && <p className="muted">{t('예약 페이지에서 서비스 이름 숨기기')}</p>}
               <ul className="plan-features">
-                {FEATURES.map((f) => (
-                  <li key={f.key} className={plan.features.includes(f.key) ? 'on' : ''}>
+                {FEATURES.filter((f) => plan.features.includes(f.key)).map((f) => (
+                  <li key={f.key} className="on">
                     {t(f.label)}
                   </li>
                 ))}
               </ul>
+              {FEATURES.some((f) => !plan.features.includes(f.key)) && (
+                <details className="more inline plan-off">
+                  <summary>{t('빠진 기능 {n}개', { n: FEATURES.filter((f) => !plan.features.includes(f.key)).length })}</summary>
+                  <ul className="plan-features">
+                    {FEATURES.filter((f) => !plan.features.includes(f.key)).map((f) => (
+                      <li key={f.key}>{t(f.label)}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </Card>
           );
         })}
@@ -516,6 +530,7 @@ function Billing() {
   const { t, fmtDate } = useI18n();
   const o = overview(p, new Date().toISOString());
   const invoices = [...p.invoices].sort((a, b) => b.at.localeCompare(a.at));
+  const [shownInvoices, moreInvoices] = useMore(invoices, 20);
   const shop = (id: string) => p.tenants.find((x) => x.id === id)?.shopName ?? '';
   const mark = (i: Invoice, status: Invoice['status'], action: string) => act(action, shop(i.tenantId), (s) => upsert(s, 'invoices', { ...i, status }));
 
@@ -531,9 +546,9 @@ function Billing() {
       {invoices.length > 0 && (
         <div className="card data-table">
           <ul>
-            {invoices.map((i) => (
+            {shownInvoices.map((i) => (
               <li key={i.id} className="dt-row">
-                <span className="dt-name">
+                <span className="dt-name clamp">
                   <strong>{shop(i.tenantId)}</strong>
                   {i.memo && <span className="muted"> · {i.memo}</span>}
                 </span>
@@ -557,6 +572,7 @@ function Billing() {
               </li>
             ))}
           </ul>
+          {moreInvoices}
         </div>
       )}
     </Page>
@@ -587,11 +603,11 @@ function Support() {
       {list.length === 0 && <Empty title={tab === 'open' ? t('기다리는 문의가 없어요.') : t('끝난 문의가 없어요')} />}
       {list.map((x) => (
         <Card key={x.id} title={x.subject} action={<span className="muted">{shop(x.tenantId)} · {fmtDate(x.at.slice(0, 10))}</span>}>
-          <p className="pre">{x.body}</p>
+          <LongText text={x.body} />
           {x.reply && (
             <div className="last-note">
               <span className="eyebrow">{t('내 답')}</span>
-              <p className="pre">{x.reply}</p>
+              <LongText text={x.reply} />
             </div>
           )}
           {x.status === 'open' && (
@@ -649,7 +665,7 @@ function Announcements() {
             </span>
           }
         >
-          <p className="pre">{a.body}</p>
+          <LongText text={a.body} lines={3} />
           <p className="field-hint">{fmtDate(a.at.slice(0, 10))}</p>
         </Card>
       ))}
@@ -676,13 +692,14 @@ function Announcements() {
 function Audit() {
   const p = usePlatform();
   const { t, fmtDateTime } = useI18n();
+  const [shown, more] = useMore(p.audit, 30);
   return (
     <Page title={t('활동 기록')}>
       {p.audit.length === 0 && <Empty title={t('아직 기록이 없어요')} />}
       {p.audit.length > 0 && (
         <Card>
           <div className="table">
-            {p.audit.map((a) => (
+            {shown.map((a) => (
               <div key={a.id} className="tr">
                 <span className="muted nowrap">{fmtDateTime(a.at)}</span>
                 <strong>{t(a.action)}</strong>
@@ -690,6 +707,7 @@ function Audit() {
               </div>
             ))}
           </div>
+          {more}
         </Card>
       )}
     </Page>

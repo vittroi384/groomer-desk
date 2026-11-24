@@ -143,6 +143,47 @@ export function Tabs<T extends string>({ value, onChange, options, label }: { va
   );
 }
 
+/* ───────── 길어지는 내용 ───────── */
+
+/** 긴 목록을 처음 몇 줄만 보여 주고 "더 보기"로 늘린다. [보일 줄들, 더 보기 버튼(남은 게 없으면 null)] */
+export function useMore<T>(list: T[], step = 20): [T[], ReactNode] {
+  const { t } = useI18n();
+  const [shown, setShown] = useState(step);
+  const rest = list.length - shown;
+  const button =
+    rest > 0 ? (
+      <button type="button" className="btn btn-block more-btn" onClick={() => setShown(shown + step)}>
+        {t('{n}개 더 보기', { n: Math.min(step, rest) })}
+        <span className="muted">{t('전체 {n}개', { n: list.length })}</span>
+      </button>
+    ) : null;
+  return [list.slice(0, shown), button];
+}
+
+/** 긴 글은 몇 줄만 보여 주고, 넘칠 때만 "더 보기"를 붙인다. */
+export function LongText({ text, lines = 4 }: { text: string; lines?: number }) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !open) setOver(el.scrollHeight > el.clientHeight + 1);
+  }, [text, open]);
+  return (
+    <>
+      <p ref={ref} className={`pre long-text${open ? '' : ' folded'}`} style={open ? undefined : { WebkitLineClamp: lines }}>
+        {text}
+      </p>
+      {(over || open) && (
+        <button type="button" className="link long-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? t('접기') : t('더 보기')}
+        </button>
+      )}
+    </>
+  );
+}
+
 /* ───────── 작은 부품 ───────── */
 
 /** 이름마다 같은 색이 나오게 한다(사진이 없을 때 구분용). */

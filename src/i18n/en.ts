@@ -530,6 +530,23 @@ export const en: Record<string, string> = {
   '새로 만들기': 'Create',
   // 15차: 손님 예약 페이지의 날짜·시간
   가능: 'Open',
+  // 23차: 길어지는 내용
+  '{n}개 더 보기': 'Show {n} more',
+  '전체 {n}개': '{n} in total',
+  '더 보기': 'Show more',
+  '접기': 'Show less',
+  '빠진 기능 {n}개': '{n} features not included',
+  // 22차: 바깥 서비스 연결
+  '전화번호를 확인해 주세요.': 'Please check the phone number.',
+  '결제를 취소했어요': 'Payment cancelled',
+  '결제하지 못했어요. {detail}': 'Payment failed. {detail}',
+  '환불하지 못했어요. {detail}': 'Refund failed. {detail}',
+  '문자를 보냈어요': 'Text sent',
+  '문자 건수가 모자라요. 설정에서 충전해 주세요.': 'Not enough texts left. Top up in Settings.',
+  '문자를 보내지 못했어요. {detail}': 'Could not send the text. {detail}',
+  '충전했어요.': 'Topped up.',
+  '재설정 메일을 보냈어요': 'Reset email sent',
+  '로그아웃': 'Sign out',
   '시간 고르기': 'Pick a time',
   '빈 시간 {n}개': '{n} open',
   마감: 'Full',

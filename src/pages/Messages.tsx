@@ -1,3 +1,8 @@
+import { LOCAL_TENANT } from '../admin/model';
+import { setPlatform, usePlatform } from '../admin/store';
+import { sendText } from '../services/flows';
+import { useService } from '../services/registry';
+import { toast } from '../ui/feedback';
 import { copyText } from '../data/clip';
 import { Copy, Pencil, Send } from 'lucide-react';
 import { useState } from 'react';
@@ -43,6 +48,25 @@ export function SendDialog({ pet, templateKey, visit, detail = '', refId, onClos
     onClose();
   };
 
+  // 발송 서비스가 끼워져 있으면 이 화면에서 바로 보낸다(남은 건수 확인 → 발송 → 건수 차감).
+  const messenger = useService('messenger');
+  const platform = usePlatform();
+  const [busy, setBusy] = useState(false);
+  const sendNow = async () => {
+    if (!contact || busy) return;
+    setBusy(true);
+    const res = await sendText(messenger, platform, LOCAL_TENANT, { to: contact.phone, body, senderName: db.settings.shopName });
+    setBusy(false);
+    if (res.status === 'sent') {
+      setPlatform(res.platform);
+      put('messages', { id: newId(), familyId: pet.familyId, petId: pet.id, contactId, templateKey, body, at: new Date().toISOString(), refId, via: 'sms', ref: res.ref });
+      toast(t('문자를 보냈어요'));
+      onClose();
+    } else if (res.status === 'no-credit') toast(t('문자 건수가 모자라요. 설정에서 충전해 주세요.'));
+    else if (res.status === 'bad-number') toast(t('전화번호를 확인해 주세요.'));
+    else if (res.status === 'failed') toast(t('문자를 보내지 못했어요. {detail}', { detail: res.detail }));
+  };
+
   return (
     <Modal
       title={`${name(templateKey)} · ${pet.name}`}
@@ -61,9 +85,14 @@ export function SendDialog({ pet, templateKey, visit, detail = '', refId, onClos
           </button>
           <span className="grow" />
           {contact && (
-            <a className="btn btn-primary" href={`sms:${contact.phone}?&body=${encodeURIComponent(body)}`} onClick={log}>
+            <a className={messenger ? 'btn' : 'btn btn-primary'} href={`sms:${contact.phone}?&body=${encodeURIComponent(body)}`} onClick={log}>
               <Send size={18} aria-hidden="true" /> {t('문자 앱 열기')}
             </a>
+          )}
+          {contact && messenger && (
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={sendNow}>
+              <Send size={18} aria-hidden="true" /> {t('문자 보내기')}
+            </button>
           )}
         </>
       }

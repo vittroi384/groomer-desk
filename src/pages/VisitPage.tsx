@@ -1,3 +1,5 @@
+import { collect, undoPayment } from '../services/flows';
+import { useService } from '../services/registry';
 import { CalendarSearch, Camera, Droplets, History, Footprints, LogIn, LogOut, Pill, Printer, Repeat, Send, TriangleAlert, Utensils } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -10,7 +12,7 @@ import { pickPhoto } from '../data/photo';
 import { petCards, searchCards } from '../data/search';
 import { mutate, put, remove, useDb } from '../data/store';
 import { useI18n } from '../i18n';
-import { newId, type CareType, type PayMethod, type TemplateKey, type Visit, type VisitKind } from '../types';
+import { newId, type CareType, type PayMethod, type Payment, type TemplateKey, type Visit, type VisitKind } from '../types';
 import { Avatar, Card, Chips, Field, Page, PhotoGrid, StatePill, Tabs, useBack, useMoney } from '../ui/kit';
 import { toast, withUndo } from '../ui/feedback';
 import { SendDialog } from './Messages';
@@ -60,6 +62,8 @@ export function VisitPage() {
   const [endTouched, setEndTouched] = useState(Boolean(saved));
   const [payAmount, setPayAmount] = useState('');
   const [payMethod, setPayMethod] = useState<PayMethod>('card');
+  const cardPay = useService('cardPay');
+  const [paying, setPaying] = useState(false);
   const [updateText, setUpdateText] = useState('');
   const [updatePhoto, setUpdatePhoto] = useState('');
   const [sending, setSending] = useState<TemplateKey | null>(null);
@@ -116,11 +120,29 @@ export function VisitPage() {
     back();
   };
 
-  const pay = (kind: 'payment' | 'deposit') => {
+  const pay = async (kind: 'payment' | 'deposit') => {
     const amount = Number(payAmount) || (kind === 'deposit' ? db.settings.depositDefault : balance);
-    if (!pet || amount <= 0) return;
-    put('payments', { id: newId(), visitId: draft.id, familyId: pet.familyId, amount, method: payMethod, kind, at: now, memo: '' });
+    if (!pet || amount <= 0 || paying) return;
+    setPaying(true);
+    const res = await collect(cardPay, { id: newId(), visitId: draft.id, familyId: pet.familyId, amount, method: payMethod, kind, at: now, memo: '', title: pet.name, currency: db.settings.currency });
+    setPaying(false);
+    if (!res.ok) {
+      toast(res.reason === 'cancelled' ? t('결제를 취소했어요') : t('결제하지 못했어요. {detail}', { detail: res.detail }));
+      return;
+    }
+    put('payments', res.payment);
     setPayAmount('');
+  };
+
+  /** 받은 돈 되돌리기: 손으로 적은 것은 지우고, 실제로 결제한 것은 환불을 넣는다. */
+  const unpay = async (p: Payment) => {
+    const res = await undoPayment(cardPay, p, newId(), now);
+    if (!res.ok) {
+      toast(t('환불하지 못했어요. {detail}', { detail: res.detail }));
+      return;
+    }
+    if (res.remove) remove('payments', p.id);
+    else put('payments', res.refund);
   };
 
   const stamp = (patch: Partial<Visit>) => saved && put('visits', { ...saved, ...patch });
@@ -406,12 +428,15 @@ export function VisitPage() {
                       <span>
                         {fmtDateTime(p.at)} · {t({ cash: '현금', card: '카드', transfer: '계좌이체' }[p.method])}
                         {p.kind === 'deposit' && ` · ${t('예약금')}`}
+                        {p.kind === 'refund' && ` · ${t('환불')}`}
                       </span>
                       <span>
-                        {money(p.amount)}{' '}
-                        <button type="button" className="link" onClick={() => remove('payments', p.id)}>
-                          {t('지우기')}
-                        </button>
+                        {money(p.kind === 'refund' ? -p.amount : p.amount)}{' '}
+                        {p.kind !== 'refund' && !db.payments.some((x) => x.kind === 'refund' && x.memo === p.id) && (
+                          <button type="button" className="link" onClick={() => unpay(p)}>
+                            {p.ref ? t('환불') : t('지우기')}
+                          </button>
+                        )}
                       </span>
                     </p>
                   ))}

@@ -124,6 +124,8 @@ export function approveRequest(db: Db, req: BookingRequest, defaultFamilyName: s
 }
 
 /** 화면을 채워 볼 수 있는 시연용 자료. 오늘을 기준으로 지난 기록과 다가오는 예약을 만든다. */
+const DEMO_PHOTOS = ['poodle', 'maltese', 'shiba', 'bichon', 'golden', 'pomeranian'];
+
 export function demoData(db: Db, ko: boolean): Db {
   const today = dayKey(new Date());
   const at = (dayOffset: number, time: string) => `${addDays(today, dayOffset)}T${time}`;
@@ -165,6 +167,8 @@ export function demoData(db: Db, ko: boolean): Db {
       name,
       breed,
       size: size as Pet['size'],
+      // 시연용 사진(public/demo, 저작권 표시 의무가 없는 사진만. 출처는 public/demo/SOURCES.md)
+      photoUrl: `/demo/${DEMO_PHOTOS[i]}.jpg`,
       birthday: `${2019 + (i % 5)}-${String(((i * 5) % 12) + 1).padStart(2, '0')}-1${i}`,
       caution: i === 0 ? (ko ? '귀 만지면 싫어해요' : 'Dislikes ears being touched') : '',
       flags: i === 2 ? [ko ? '입질' : 'Nips'] : i === 4 ? [ko ? '겁 많음' : 'Anxious'] : [],

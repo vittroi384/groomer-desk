@@ -1,3 +1,5 @@
+import { buySmsPack } from '../services/flows';
+import { useService } from '../services/registry';
 import { Download, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -43,6 +45,7 @@ export function SettingsPage() {
   const db = useDb();
   const { t, lang, setLang } = useI18n();
   const platform = usePlatform();
+  const billing = useService('billing');
   const me = platform.tenants.find((x) => x.id === LOCAL_TENANT);
   const myPlan = me ? planOf(platform, me) : undefined;
   const myTickets = platform.tickets.filter((x) => x.tenantId === LOCAL_TENANT).sort((a, b) => b.at.localeCompare(a.at));
@@ -254,7 +257,7 @@ export function SettingsPage() {
             {me?.status === 'trial' && <p className="muted">{t('체험은 {date}까지예요.', { date: me.trialEndsAt.slice(0, 10) })}</p>}
           </Card>
           {me && (
-            <Card title={t('문자')} action={<Soon />}>
+            <Card title={t('문자')} action={billing ? undefined : <Soon />}>
               <p className="line">
                 <span className="muted">{t('이번 달 보낸 건수')}</span>
                 <strong>
@@ -265,7 +268,18 @@ export function SettingsPage() {
                 <span className="muted">{t('충전해 둔 건수')}</span>
                 <strong>{me.smsCredits}</strong>
               </p>
-              <button type="button" className="btn btn-block" onClick={() => setMessage(t('문자 충전 결제는 준비 중이에요.'))}>
+              <button
+                type="button"
+                className="btn btn-block"
+                onClick={async () => {
+                  const res = await buySmsPack(billing, platform, me.id, newId(), new Date().toISOString());
+                  if (res.status === 'paid') {
+                    setPlatform(res.platform);
+                    setMessage(t('충전했어요.'));
+                  } else if (res.status === 'unavailable') setMessage(t('문자 충전 결제는 준비 중이에요.'));
+                  else if (res.status === 'failed') setMessage(t('결제하지 못했어요. {detail}', { detail: res.detail }));
+                }}
+              >
                 {t('{n}건 충전 · {price}', { n: platform.settings.smsPackSize, price: `$${platform.settings.smsPackPrice}` })}
               </button>
               {message && (

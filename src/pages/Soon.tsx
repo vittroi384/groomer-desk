@@ -1,7 +1,8 @@
 import { LegalLinks } from './Legal';
 import { Cloud, CreditCard, Laptop, Mail, PawPrint, Smartphone, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useService } from '../services/registry';
 import { saveSettings, useDb } from '../data/store';
 import { useI18n } from '../i18n';
 import type { TemplateKey } from '../types';
@@ -26,9 +27,20 @@ const notYet = (text: string) => toast(text);
 export function LoginPage() {
   const { t } = useI18n();
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
-  const submit = (e: FormEvent) => {
+  const auth = useService('auth');
+  const nav = useNavigate();
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    notYet(t('로그인은 준비 중이에요'));
+    if (!auth) {
+      notYet(t('로그인은 준비 중이에요'));
+      return;
+    }
+    const f = new FormData(e.currentTarget);
+    const [email, password, shop] = ['email', 'password', 'shop'].map((k) => String(f.get(k) ?? ''));
+    const res = mode === 'in' ? await auth.signIn(email, password) : mode === 'up' ? await auth.signUp(email, password, shop) : await auth.resetPassword(email);
+    if (res.status === 'failed') notYet(res.reason);
+    else if (mode === 'reset') notYet(t('재설정 메일을 보냈어요'));
+    else nav('/');
   };
   return (
     <div className="auth">
@@ -51,21 +63,23 @@ export function LoginPage() {
         />
         {mode === 'up' && (
           <Field label={t('가게 이름')}>
-            <input autoComplete="organization" required />
+            <input name="shop" autoComplete="organization" required />
           </Field>
         )}
         <Field label={t('이메일')}>
-          <input type="email" autoComplete="email" required />
+          <input name="email" type="email" autoComplete="email" required />
         </Field>
         {mode !== 'reset' && (
           <Field label={t('비밀번호')}>
-            <input type="password" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} minLength={8} required />
+            <input name="password" type="password" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} minLength={8} required />
           </Field>
         )}
         <button className="btn btn-primary btn-big">{mode === 'in' ? t('로그인') : mode === 'up' ? t('14일 무료로 시작') : t('재설정 메일 받기')}</button>
-        <p className="center">
-          <Soon />
-        </p>
+        {!auth && (
+          <p className="center">
+            <Soon />
+          </p>
+        )}
         <LegalLinks />
       </form>
     </div>
@@ -76,14 +90,26 @@ export function LoginPage() {
 
 export function AccountCard() {
   const { t } = useI18n();
+  const auth = useService('auth');
+  const [, redraw] = useState(0);
+  const session = auth?.session() ?? null;
   return (
-    <Card title={t('계정')} action={<Soon />}>
-      <p className="line">
-        <span className="muted">{t('로그인하지 않았어요')}</span>
-        <Link className="btn btn-small" to="/login">
-          {t('로그인')}
-        </Link>
-      </p>
+    <Card title={t('계정')} action={auth ? undefined : <Soon />}>
+      {auth && session ? (
+        <p className="line">
+          <span>{session.email}</span>
+          <button type="button" className="btn btn-small" onClick={() => void auth.signOut().then(() => redraw((n) => n + 1))}>
+            {t('로그아웃')}
+          </button>
+        </p>
+      ) : (
+        <p className="line">
+          <span className="muted">{t('로그인하지 않았어요')}</span>
+          <Link className="btn btn-small" to="/login">
+            {t('로그인')}
+          </Link>
+        </p>
+      )}
     </Card>
   );
 }
@@ -183,6 +209,7 @@ export function PayConnectTab() {
   const db = useDb();
   const { t } = useI18n();
   const s = db.settings;
+  const cardPay = useService('cardPay');
   return (
     <div className="grid-2">
       <Card
@@ -191,15 +218,17 @@ export function PayConnectTab() {
             <CreditCard size={18} aria-hidden="true" /> {t('카드 결제 연결')}
           </>
         }
-        action={<Soon />}
+        action={cardPay ? undefined : <Soon />}
       >
         <p className="line">
           <span className="muted">{t('연결 상태')}</span>
-          <strong>{t('연결 안 됨')}</strong>
+          <strong>{cardPay ? cardPay.name : t('연결 안 됨')}</strong>
         </p>
-        <button type="button" className="btn btn-primary btn-block" onClick={() => notYet(t('카드 결제 연결은 준비 중이에요'))}>
-          {t('결제 서비스 연결하기')}
-        </button>
+        {!cardPay && (
+          <button type="button" className="btn btn-primary btn-block" onClick={() => notYet(t('카드 결제 연결은 준비 중이에요'))}>
+            {t('결제 서비스 연결하기')}
+          </button>
+        )}
         <label className="check">
           <input type="checkbox" checked={s.payLink} onChange={(e) => saveSettings({ payLink: e.target.checked })} />
           {t('가족 링크에서 바로 결제받기')}
